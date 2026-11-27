@@ -36,7 +36,7 @@ Aquest pla detalla la integració de l'API de **Mistral AI** com a "segon cervel
 #### [MODIFY] [.env](file:///Users/marccasellas/Desktop/docus2024/DOCUS%202026/rssand/.env)
 * Afegir les línies:
   ```env
-  MISTRAL_API_KEY=unZ5d61lY5Z1dAEL8vDaQkR5mgPAfk9v
+  MISTRAL_API_KEY=
   MISTRAL_MODEL=open-mistral-nemo
   ```
 
