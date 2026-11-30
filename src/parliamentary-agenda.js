@@ -96,38 +96,41 @@ function parseAgenda(html) {
   const weekStart = parseWeekStart(pageText);
   const meetings = [];
 
-  $('.tileItemLlistat').each((_, element) => {
-    const tile = $(element);
-    const namedDate = String(tile.find('a[name]').first().attr('name') || '')
-      .match(/^(20\d{2}-\d{2}-\d{2})$/);
-    const heading = normalize(tile.find('.tileItemAgendaTitle').first().text());
-    const day = heading.match(/^(dilluns|dimarts|dimecres|dijous|divendres|dissabte|diumenge)\s+(\d{1,2})$/);
-    const date = namedDate?.[1] || (day && dayDate(
-      Number(day[2]),
-      WEEKDAYS.get(day[1]),
-      weekStart
-    ));
-    const anchor = tile.find('.eventAgendaText > a[href]').first();
-    const url = agendaHref(anchor.attr('href'));
-    const title = cleanText(anchor.attr('title') || anchor.text());
-    const timeMatch = cleanText(tile.find('.eventAgendaDate').first().text())
-      .match(/\b([01]?\d|2[0-3]):([0-5]\d)\s*h?\b/i);
-    const content = tile.find('.eventAgendaContent').first();
-    const agendaItems = content.find('ol > li').toArray()
-      .map(item => cleanText($(item).text()))
-      .filter(item => item.length > 12);
+  $('.tileItemLlistat').each((_, dayElement) => {
+    const dayTile = $(dayElement);
+    const rawNamedDate = String(dayTile.find('a[name]').first().attr('name') || '')
+      .match(/^(20\\d{2})-(\\d{1,2})-(\\d{1,2})$/);
+    const heading = normalize(dayTile.find('.tileItemAgendaTitle').first().text());
+    const day = heading.match(/^(dilluns|dimarts|dimecres|dijous|divendres|dissabte|diumenge)\\s+(\\d{1,2})$/);
+    const date = rawNamedDate
+      ? `${rawNamedDate[1]}-${rawNamedDate[2].padStart(2, '0')}-${rawNamedDate[3].padStart(2, '0')}`
+      : (day && dayDate(Number(day[2]), WEEKDAYS.get(day[1]), weekStart));
 
-    if (!date || !url || !title || !timeMatch || !agendaItems.length) return;
-    const validDate = new Date(date);
-    if (Number.isNaN(validDate.getTime()) || validDate.toISOString().slice(0, 10) !== date) return;
+    // Each daily tile can contain several meetings; parse each event separately.
+    dayTile.find('.tileItemAgenda').each((__, eventElement) => {
+      const event = $(eventElement);
+      const anchor = event.find('.eventAgendaText > a[href]').first();
+      const url = agendaHref(anchor.attr('href'));
+      const title = cleanText(anchor.attr('title') || anchor.text());
+      const timeMatch = cleanText(event.find('.eventAgendaDate').first().text())
+        .match(/\\b([01]?\\d|2[0-3]):([0-5]\\d)\\s*h?\\b/i);
+      const content = event.find('.eventAgendaContent').first();
+      const agendaItems = content.find('ol > li').toArray()
+        .map(item => cleanText($(item).text()))
+        .filter(item => item.length > 12);
 
-    meetings.push({
-      date,
-      time: `${timeMatch[1].padStart(2, '0')}:${timeMatch[2]}`,
-      title,
-      agendaItems,
-      isPublic: privacyStatus(cleanText(content.text())),
-      url
+      if (!date || !url || !title || !timeMatch || !agendaItems.length) return;
+      const validDate = new Date(date);
+      if (Number.isNaN(validDate.getTime()) || validDate.toISOString().slice(0, 10) !== date) return;
+
+      meetings.push({
+        date,
+        time: `${timeMatch[1].padStart(2, '0')}:${timeMatch[2]}`,
+        title,
+        agendaItems,
+        isPublic: privacyStatus(cleanText(content.text())),
+        url
+      });
     });
   });
 
