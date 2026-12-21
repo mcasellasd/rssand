@@ -141,12 +141,11 @@ function initiativeTokens(value) {
   return normalize(value).split(' ').filter(token => token.length > 2 && !STOP_WORDS.has(token));
 }
 function matchesInitiative(item, meeting) {
-  const titleTokens = [...new Set(initiativeTokens(item.title))];
-  if (!titleTokens.length) return false;
+  const title = normalize(item.title);
+  if (!title) return false;
   return meeting.agendaItems.some(point => {
-    const pointTokens = new Set(normalize(point).split(' '));
-    const matched = titleTokens.filter(token => pointTokens.has(token)).length;
-    return matched >= Math.min(2, titleTokens.length) && matched / titleTokens.length >= 0.6;
+    const normalized = normalize(point);
+    return (' ' + normalized + ' ').includes(' ' + title + ' ');
   });
 }
 async function fetchAgendaPage(url) {
